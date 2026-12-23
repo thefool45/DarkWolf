@@ -19,6 +19,7 @@ const fresh = () => ({
 });
 let S = fresh(), shown = false, tab = 'roster', swapOn = false, swapA = null, info = '', manual = false, naming = false, draft = '', asking = false, badOpen = false, quitting = false, fixes = { key: '', list: [] };
 let ask = '', editing = null, roomDraft = '', copied = '', backup = false, switching = false;
+let before = null; // danh sách ghế trước khi xáo hoặc đổi số người, để trả lại
 
 function adopt(d) {
   if (!d || d.v !== 1 || !Array.isArray(d.names)) return;
@@ -213,7 +214,8 @@ function viewPlayers() {
     return swapOn ? `<li><button type="button" class="seat" id="seat-${p.id}" data-a="swap" data-v="${p.id}" aria-pressed="${swapA === p.id}"><i>${i + 1}</i><b>${esc(nm(i))}</b></button></li>`
       : `<li><label class="seat"><i>${i + 1}</i><input id="name-${p.id}" data-name="${i}" value="${esc(p.name)}" placeholder="${L('Người', 'Player')} ${i + 1}" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="next" aria-label="${L('Tên ghế', 'Name for seat')} ${i + 1}"></label></li>`;
   };
-  return dots() + roomStrip() + `<div class="duo"><div class="stack"><div class="row between"><div class="step">${btn('less', '−', { l: L('Bớt một ghế', 'Remove a seat'), off: n <= 3, id: 'less' })}<span class="wide">${n} ${L('người', 'players')}</span>${btn('more', '+', { l: L('Thêm một ghế', 'Add a seat'), off: n >= 29, id: 'more' })}</div>${btn('swapMode', swapOn ? L(L('Xong', 'Done'), 'Done') : L('Đổi chỗ', 'Swap seats'), { on: swapOn, id: 'swapMode' })}</div>
+  return dots() + roomStrip() + `<div class="duo"><div class="stack"><div class="row between"><div class="step">${btn('less', '−', { l: L('Bớt một ghế', 'Remove a seat'), off: n <= 3, id: 'less' })}<input id="count" type="number" inputmode="numeric" min="3" max="29" value="${n}" aria-label="${L('Số người', 'Number of players')}" enterkeyhint="done">${btn('more', '+', { l: L('Thêm một ghế', 'Add a seat'), off: n >= 29, id: 'more' })}</div>${btn('swapMode', swapOn ? L(L('Xong', 'Done'), 'Done') : L('Đổi chỗ', 'Swap seats'), { on: swapOn, id: 'swapMode' })}</div>
+    <div class="row">${btn('shuffle', L('Xáo chỗ ngẫu nhiên', 'Shuffle seats'), { off: S.names.filter(p => p.name.trim()).length < 2, id: 'shuffle' })}${before ? btn('seatsBack', L('Trả lại như cũ', 'Restore'), { c: 'quiet', id: 'seatsBack' }) : ''}</div>
     <p class="soft">${!swapOn ? L('Nhập tên theo đúng chỗ ngồi quanh bàn.', 'Enter names in seating order around the table.') : a < 0 ? L('Chạm hai ghế để đổi chỗ cho nhau.', 'Tap two seats to swap them.') : L(`Chạm ghế muốn đổi với ${esc(nm(a))}.`, `Tap the seat to swap with ${esc(nm(a))}.`)}</p>
     ${a >= 0 ? `<div class="row">${btn('seatDel', L(`Bỏ ghế ${esc(nm(a))}`, `Remove ${esc(nm(a))}'s seat`), { off: n <= 3 })}</div>` : ''}<p id="dup" class="soi">${dupText()}</p></div>
   <div class="mid table"><ol>${ix.slice(0, half).map(seat).join('')}</ol><div class="board">${WOLF}<b>${n} ${L('người', 'players')}</b></div><ol>${ix.slice(half).reverse().map(seat).join('')}</ol></div>
@@ -551,6 +553,19 @@ function go(dir) {
   const acts = S.g.acts, poisoned = (acts.poison || []).length && !(acts.heal || []).length;
   S.mode = S.g.heal && !poisoned ? 'heal' : 'poison'; // mở đúng bình đang có lựa chọn
 }
+const same2 = (x, y) => x.length === y.length && x.every((p, i) => p === y[i]);
+/* Gõ thẳng số người: bớt thì bỏ ghế trống trước, rồi mới tới ghế cuối. */
+function setCount(v) {
+  const n = Math.max(3, Math.min(29, Math.round(+v) || S.names.length));
+  if (n !== S.names.length) before = S.names.slice();
+  while (S.names.length < n) S.names.push({ id: uid(), name: '' });
+  while (S.names.length > n) {
+    let i = S.names.length - 1;
+    while (i >= 0 && S.names[i].name.trim()) i--;
+    S.names.splice(i < 0 ? S.names.length - 1 : i, 1);
+  }
+  render();
+}
 const moveStep = (id, d) => { const list = S.order.filter(inDeck), o = list[list.indexOf(id) + d]; if (o) swap(S.order, S.order.indexOf(id), S.order.indexOf(o)); };
 /* Chạm đủ người là sang lượt sau, trừ lượt còn thứ phải đọc hoặc chọn thêm. Bấm nhầm thì Hoàn tác. */
 let done = null, tapped = { v: null, t: 0 }, dropped = []; // dropped: lựa chọn cứu vừa bị bỏ
@@ -580,6 +595,12 @@ const A = {
   tab: v => { const from = S.screen; S.screen = v; info = ''; swapOn = false; swapA = null; manual = false; naming = false; asking = false; if (v === 'kit' && from !== 'start') makeKit(); render(true); },
   less: () => { const i = S.names.findLastIndex ? S.names.findLastIndex(p => !p.name.trim()) : -1; S.names.splice(i < 0 ? S.names.length - 1 : i, 1); render(); },
   more: () => { S.names.push({ id: uid(), name: '' }); render(); },
+  shuffle: () => {
+    before = S.names.slice(); swapA = null;
+    for (let t = 0; t < 8 && same2(S.names, before); t++) for (let i = S.names.length - 1; i > 0; i--) swap(S.names, i, Math.floor(Math.random() * (i + 1)));
+    render();
+  },
+  seatsBack: () => { if (before) S.names = before; before = null; swapA = null; render(); },
   swapMode: () => { swapOn = !swapOn; swapA = null; render(); },
   swap: v => { if (!swapA || swapA === v) swapA = swapA ? null : v; else { swap(S.names, S.names.findIndex(p => p.id === swapA), S.names.findIndex(p => p.id === v)); swapA = null; } render(); },
   seatDel: () => { S.names = S.names.filter(p => p.id !== swapA); swapA = null; render(); },
@@ -805,6 +826,8 @@ setInterval(() => {
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]');
+  // Sửa danh sách ghế bằng cách khác thì thôi giữ bản cũ, kẻo "Trả lại" ghi đè mất.
+  if (b && ['less', 'more', 'swap', 'seatDel', 'paste', 'clearNames', 'join', 'begin'].includes(b.dataset.a)) before = null;
   if (b && !b.disabled) A[b.dataset.a](b.dataset.v);
   awake();
 });
@@ -812,15 +835,17 @@ document.addEventListener('input', e => {
   const i = e.target.dataset.name;
   if (e.target.id === 'profName') draft = e.target.value;
   if (e.target.id === 'roomName') roomDraft = e.target.value;
-  if (i != null) { S.names[+i].name = e.target.value; $('#dup').innerHTML = dupText(); $('#bar').innerHTML = bar(); save(); }
+  if (i != null) { before = null; $('#seatsBack')?.remove(); S.names[+i].name = e.target.value; const sh = $('#shuffle'); if (sh) sh.disabled = S.names.filter(p => p.name.trim()).length < 2; $('#dup').innerHTML = dupText(); $('#bar').innerHTML = bar(); save(); }
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'count') return setCount(e.target.value);
   if (e.target.id === 'restoreFile') { const f = e.target.files[0]; if (f && f.size < 2e6) f.text().then(restore); return; }
   const id = e.target.dataset.role;
   if (id) { snap(); M.byId(S.g, id).role = e.target.value || null; render(); }
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
+  if (e.target.id === 'count') e.target.blur();
   if (e.target.id === 'letter') A.letter();
   if (e.target.id === 'profName') A.profSave();
   if (e.target.id === 'roomName') A.roomNew();
