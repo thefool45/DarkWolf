@@ -18,7 +18,7 @@ const fresh = () => ({
   timer: { dur: 180, left: 180, end: null }, undo: [], room: null, marks: {}, back: 'players',
 });
 let S = fresh(), shown = false, tab = 'roster', swapOn = false, swapA = null, info = '', manual = false, naming = false, draft = '', asking = false, badOpen = false, quitting = false, fixes = { key: '', list: [] };
-let ask = '', editing = null, roomDraft = '', copied = '', backup = false;
+let ask = '', editing = null, roomDraft = '', copied = '', backup = false, switching = false;
 
 function adopt(d) {
   if (!d || d.v !== 1 || !Array.isArray(d.names)) return;
@@ -94,7 +94,7 @@ function roomStrip() {
   const room = curRoom();
   if (!room) return `<div class="row">${btn('room', L('Tính điểm theo phòng', 'Keep score in a room'), { id: 'toRoom' })}</div>`;
   const n = store.games(room.id).length;
-  return `<div class="note row between"><span style="flex:1">${L('Phòng', 'Room')} <b>${esc(room.name)}</b><br><span class="small soft">${n ? n + L(' ván đã ghi', ' games recorded') : L('Chưa có ván nào', 'No games yet')}</span></span>${btn('room', L('Bảng điểm', 'Scores'), { id: 'toRoom' })}</div>`;
+  return `<div class="note row between"><span style="flex:1">${L('Phòng', 'Room')} <b>${esc(room.name)}</b><br><span class="small soft">${n ? n + L(' ván đã ghi', ' games recorded') : L('Chưa có ván nào', 'No games yet')}</span></span><span class="row">${btn('rooms', L('Đổi phòng', 'Switch room'), { id: 'switchRoom' })}${btn('room', L('Bảng điểm', 'Scores'), { id: 'toRoom' })}</span></div>`;
 }
 /* Người đã có trong phòng nhưng chưa ngồi vào bàn. */
 function benchBox() {
@@ -133,12 +133,13 @@ function viewRoom() {
   const rename = m ? `<div class="note stack"><label for="newName"><b>${L(L('Đổi tên', 'Rename'), 'Rename')} ${esc(m.name)}</b> <span class="small">${L('điểm cũ đi theo tên mới', 'old scores move to the new name')}</span></label><div class="row"><input id="newName" value="${esc(m.name)}" maxlength="24" autocomplete="off" style="flex:1 1 160px;width:auto">${btn('rename', L('Đổi tên', 'Rename'), { c: 'go' })}${btn('edit', L('Hủy', 'Cancel'), { v: '' })}</div></div>` : '';
   const history = games.length ? `<ul class="list">${games.map((g, i) => `<li><div><b>${L(`Ván ${i + 1}: ${esc(g.who)} thắng`, `Game ${i + 1}: ${esc(whoName(g.who))} won`)}</b><small>${new Date(g.at).toLocaleString(L('vi-VN', 'en-GB'), { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}, ${g.results.length} ${L('người', 'players')}. ${g.results.filter(r => r.win).map(r => `${who(r.m)} +${r.pts}`).join(', ') || L('Không ai được điểm', 'Nobody scored')}</small></div><div>${confirmRow('g:' + g.id, L('Xóa', 'Delete'), 'gameDel', g.id)}</div>${review(g, who)}</li>`).reverse().join('')}</ul>` : `<p class="soft">${L('Chưa có ván nào.', 'No games yet.')}</p>`;
   const stepper = ([k, t]) => `<li><b>${t}</b><div class="step">${btn('point', '−', { v: k + ':-1', off: room.pts[k] <= 0, l: L('Bớt điểm ', 'Fewer points ') + t, id: `pt-${k}-m` })}<span>${room.pts[k]}</span>${btn('point', '+', { v: k + ':1', off: room.pts[k] >= 10, l: L('Thêm điểm ', 'More points ') + t, id: `pt-${k}-p` })}</div></li>`;
-  return `<div class="duo"><div class="stack"><h2 class="big">${esc(room.name)}</h2>${tableOf(room, games, true)}${rename}
+  return `<div class="duo"><div class="stack"><h2 class="big">${esc(room.name)}</h2>
+    <details class="note" id="switch"${switching ? ' open' : ''}><summary data-a="switch">${L('Đổi phòng hoặc tạo phòng mới', 'Switch or create a room')}</summary><div style="margin-top:10px">${pick}</div></details>${tableOf(room, games, true)}${rename}
     <div class="row">${games.length ? btn('copy', L('Chép bảng điểm', 'Copy scores'), { id: 'copy' }) : ''}<span class="small soft">${copied || (room.members.length ? L('Chạm tên để sửa.', 'Tap a name to edit.') : '')}</span></div><p class="small soft">${savedNote()}</p>${backupBox()}</div>
   <div class="stack"><h2 style="font-size:26px">${L('Các ván đã chơi', 'Past games')}</h2>${history}
     ${games.length ? `<h2 style="font-size:26px">${L('Tỉ lệ thắng theo phe', 'Win rate by side')}</h2><ul class="list">${R.factions(games).map(f => `<li><b>${whoName(f.name)}</b><span>${f.pct}% <small class="soft">${f.wins}/${games.length} ${L('ván', 'games')}</small></span></li>`).join('')}</ul>${games.length < 20 ? `<p class="small soft">${L('Dưới 20 ván thì con số còn dao động nhiều, chưa nên dựa vào để đổi điểm.', 'Under 20 games the numbers still swing a lot; do not change points based on them yet.')}</p>` : ''}` : ''}
     <h2 style="font-size:26px">${L('Điểm mỗi ván thắng', 'Points per win')}</h2><ul class="list">${[['dan', M.SIDES.dan], ['soi', M.SIDES.soi], ['ba', M.SIDES.ba]].map(stepper).join('')}</ul><p class="small soft">${L('Đổi điểm chỉ áp dụng cho các ván ghi sau đó.', 'New points apply only to games recorded afterwards.')}</p>
-    ${pick}<div>${confirmRow('r', L('Xóa phòng này', 'Delete this room'), 'roomDel', room.id)}</div></div></div>`;
+    <div>${confirmRow('r', L('Xóa phòng này', 'Delete this room'), 'roomDel', room.id)}</div></div></div>`;
 }
 /* Nhật ký gom theo từng đêm, từng ngày. */
 function diary(log) {
@@ -516,7 +517,7 @@ const langBtn = () => btn('lang', L('EN', 'VI'), { id: 'lang', l: L('Switch to E
 function quitBox() {
   const go = (v, label) => btn('quit', label, { v, id: 'quit-' + v });
   return `<div><div class="head"><h2>${L('Thoát ván?', 'Leave this game?')}</h2>${btn('close', L('Chơi tiếp', 'Keep playing'), { id: 'close' })}</div><p>${L('Ván này bỏ hẳn,', 'This game is discarded,')} <b>${L('không tính điểm', 'not scored')}</b> ${L('và không mở lại được. Tên người chơi và bộ bài vẫn giữ.', 'and cannot be reopened. Names and deck are kept.')}</p>
-  <div class="stack">${go('players', L('Đổi người chơi', 'Change players'))}${go('kit', L('Đổi bộ bài', 'Change deck'))}${go('start', L('Chia bài lại', 'Deal again'))}</div></div>`;
+  <div class="stack">${go('players', L('Đổi người chơi', 'Change players'))}${go('kit', L('Đổi bộ bài', 'Change deck'))}${go('start', L('Chia bài lại', 'Deal again'))}${go('room', L('Đổi phòng hoặc tạo phòng mới', 'Switch or create a room'))}</div></div>`;
 }
 function panel() {
   if (quitting) return quitBox();
@@ -712,7 +713,9 @@ const A = {
   quit: v => {
     quitting = false; done = null; dropped = []; info = ''; $('#panel').close();
     Object.assign(S, { g: null, undo: [], votes: {}, sel: [], report: null, winner: null, trial: null, hide: false, screen: v });
-    S.timer.end = null; shown = false; render(true);
+    S.timer.end = null; shown = false;
+    if (v === 'room') { S.back = 'players'; switching = true; ask = ''; editing = null; copied = ''; }
+    render(true);
   },
   again: () => { info = ''; $('#panel').close(); S.g = null; S.undo = []; S.screen = 'players'; render(true); },
   undo: () => {
@@ -723,16 +726,18 @@ const A = {
     if (ended) { if (S.screen !== 'end') store.removeGame(ended, gid); else saveScore(); }
     render();
   },
-  room: () => { S.back = S.screen; S.screen = 'room'; ask = ''; editing = null; copied = ''; info = ''; render(true); },
+  switch: () => { switching = !switching; },
+  rooms: () => { A.room(); switching = true; render(true); },
+  room: () => { switching = false; S.back = S.screen; S.screen = 'room'; ask = ''; editing = null; copied = ''; info = ''; render(true); },
   roomBack: () => { S.screen = S.back === 'end' && S.g ? 'end' : 'players'; ask = ''; editing = null; info = ''; render(true); },
   roomNew: () => {
     const name = $('#roomName').value.trim();
     if (!name) { $('#roomName').focus(); return; }
     const room = { id: uid(), name, at: Date.now(), pts: { ...R.POINTS }, members: [] };
-    roomDraft = ''; store.saveRoom(room);
+    roomDraft = ''; switching = false; store.saveRoom(room);
     if (S.screen === 'end') A.attach(room.id); else { S.room = room.id; render(true); }
   },
-  roomUse: v => { S.room = v || null; ask = ''; editing = null; if (!v) S.screen = 'players'; render(true); },
+  roomUse: v => { switching = false; S.room = v || null; ask = ''; editing = null; if (!v) S.screen = 'players'; render(true); },
   roomDel: v => { store.removeRoom(v); if (S.room === v) S.room = null; if (S.g && S.g.room === v) { S.g.room = null; S.back = 'players'; } ask = ''; render(true); },
   attach: v => { S.room = v; S.g.room = v; saveScore(); render(); },
   mark: v => { snap(); const room = gameRoom(), cur = R.score(S.g, S.winner.who, room.pts, S.marks).find(r => r.seat === v); S.marks = { ...S.marks, [v]: !cur.win }; saveScore(); render(); },
