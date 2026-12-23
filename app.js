@@ -414,9 +414,11 @@ function loveLine(g) {
   const t = M.loveTeam(g);
   return g.night === 1 && t.length ? [L(`Cặp đôi khác phe: ${join(t.map(id => M.nameOf(g, id)))} là một phe riêng. Chạm vai báo cho họ biết.`, `Cross-side lovers: ${join(t.map(id => M.nameOf(g, id)))} form their own side. Tap their shoulders to tell them.`)] : [];
 }
+/* Quy ước tellBitten: báo lúc mọi người còn nhắm mắt, sau khi đã biết Bảo Vệ và Phù Thủy làm gì. */
+const tellLine = (g, r) => g.opts.tellBitten ? r.felt.map(id => L(`Chạm vai ${M.nameOf(g, id)}, báo đã bị Sói cắn.`, `Tap ${M.nameOf(g, id)} on the shoulder: they were bitten.`)) : [];
 const publicLine = ids => ids.length ? L(`Đêm qua ${names(ids)} đã chết.`, `${names(ids)} died last night.`) : L('Đêm qua không ai chết.', 'Nobody died last night.');
 function viewDawn() {
-  const g = S.g, r = M.resolve(g), ids = r.deaths.map(d => d.id), lines = [...loveLine(g), ...secrets(g, r)];
+  const g = S.g, r = M.resolve(g), ids = r.deaths.map(d => d.id), lines = [...loveLine(g), ...tellLine(g, r), ...secrets(g, r)];
   return `<div class="duo"><div class="stack"><p class="soft">${L(`Hết đêm ${g.night}. Mọi người vẫn nhắm mắt.`, `Night ${g.night} is over. Eyes stay closed.`)}</p><h2 class="big">${publicLine(ids)}</h2>
     ${S.hide ? `<p class="soft">${L('Đang che lý do.', 'Reasons are hidden.')}</p>` : lines.length ? `<ul class="note stack">${lines.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
     <p class="soft">${L('Chạm vào ghế để đổi sống hoặc chết nếu bàn bạn xử khác. Người chết theo được tính lại.', 'Tap a seat to flip alive or dead if your table rules otherwise. Linked deaths are recalculated.')}</p>${Object.keys(g.over).length ? btn('overReset', L('Bỏ các sửa đổi', 'Discard edits')) : ''}</div>

@@ -102,6 +102,15 @@ test('lùi lại đổi người Sói cắn thì bỏ lựa chọn cứu cũ', (
   g.acts.wolves = ['b']; assert.deepEqual(M.tidy(g), ['a']); assert.equal(g.acts.heal, undefined);
   g.acts = { heal: ['a'] }; assert.deepEqual(M.tidy(g), ['a']);
 });
+test('Già Làng, Cứng Cỏi bị cắn mà còn sống thì có trong felt; được che thì không', () => {
+  for (const role of ['elder', 'tough']) {
+    const g = game(V + 'x:' + role + ' g:guard w:werewolf'), x = g.players.find(p => p.role === role).id, guard = g.players.find(p => p.role === 'guard').id;
+    g.night = 2; g.acts = { wolves: [x] }; assert.deepEqual(M.resolve(g).felt, [x]);
+    g.acts = { wolves: [x], guard: [x] }; assert.deepEqual(M.resolve(g).felt, []);
+    assert.equal(guard !== x, true);
+  }
+  assert.equal(M.defaults().tellBitten, false);
+});
 test('Tiên Tri soi Tốt / Xấu theo khả năng chủ động giết người trong đêm', () => {
   const see = (r, o) => M.seerSees(game(`x:${r} i:seer w:werewolf`, o), 'x');
   for (const r of ['witch', 'werewolf', 'bigbad', 'black', 'white', 'shadow', 'vampire', 'arsonist', 'assassin']) assert.equal(see(r), 'Xấu', r);

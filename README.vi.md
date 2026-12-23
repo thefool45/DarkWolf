@@ -78,6 +78,7 @@ Dark Wolf (The Kas) có vẻ dựa trên **Ultimate Werewolf** của Bézier Gam
 | Phù Thủy biết ai bị cắn sau khi đã cứu | Không quy định rõ | Hết bình cứu thì không báo nữa |
 | Kẻ Bị Nguyền khi đếm Sói lúc ghép bộ | Không quy định | Tính là một Sói |
 | Người bị Nguyệt Nữ khóa có được báo không | Không có lá này | Có, app nhắc quản trò |
+| Già Làng, Người Cứng Cỏi có được báo khi bị cắn không | Không quy định rõ | Mặc định không (bật được) |
 | Trước khi treo cổ | Chưa đối chiếu | Phản biện 1 phút rồi vote lần cuối |
 | Cặp đôi khác phe | Phe riêng, thắng khi là hai người sống cuối cùng | Thêm Cupid vào phe đó (luật của bàn) |
 

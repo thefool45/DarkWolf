@@ -75,6 +75,7 @@ Dark Wolf (The Kas) appears to be based on **Ultimate Werewolf** by Bézier Game
 | Witch told the victim after healing | Not specified | No longer told |
 | Cursed in the werewolf count of a deck | Not specified | Counted |
 | Telling the player blocked by the Moon Maiden | No such card | Yes |
+| Telling the Village Elder or Tough Guy they were bitten | Not specified | No by default (can be turned on) |
 | Before a lynching | Not checked | One-minute defense, then a final vote |
 | Cross-side lovers | Own side, win as the last two alive | Cupid joins that side (house rule) |
 

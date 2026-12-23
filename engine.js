@@ -79,6 +79,7 @@ const OPTS = [
   { id: 'guardAll', q: 'Bảo Vệ chặn được gì?', src: 'sach', ref: 'trang 5: "không thể bị giết trong đêm"', c: [[true, 'Mọi đòn trong đêm'], [false, 'Chỉ Sói cắn']] },
   { id: 'hunterPin', q: 'Thợ Săn giết người theo cách nào?', src: 'sach', ref: 'sách: chết rồi mới chọn; ghim sẵn là luật của bàn bạn', c: [[true, 'Ghim mỗi đêm'], [false, 'Chết rồi mới chọn']] },
   { id: 'moonPassive', q: 'Nguyệt Nữ khóa cả khả năng bị động?', src: 'mo', ref: 'Già Làng, Thợ Săn, Cứng Cỏi, Kẻ Bị Nguyền, Cái Chết Đen, miễn nhiễm của Sát Thủ và Phóng Hỏa', c: [[true, 'Có'], [false, 'Không']] },
+  { id: 'tellBitten', q: 'Báo cho Già Làng, Người Cứng Cỏi biết khi bị Sói cắn mà còn sống?', src: 'mo', c: [[false, 'Không'], [true, 'Có']] },
   { id: 'look', q: 'Tiên Tri soi ra gì?', src: 'sach', ref: 'bản Việt ghi "Dân Làng hay Sói", bản Anh tách thêm Ma Cà Rồng; Tốt / Xấu là luật của bàn bạn', c: [['gb', 'Tốt / Xấu'], ['vn', 'Dân / Sói'], ['en', 'Dân / Cà Rồng / Sói']] },
   { id: 'bigbadCall', q: 'Sói Đầu Đàn chọn người thứ hai lúc nào?', src: 'sach', ref: 'trang 6 ghi dậy cùng bầy, trang 3 ghi dậy riêng', c: [['pack', 'Cùng lượt bầy Sói'], ['own', 'Dậy riêng sau bầy']] },
   { id: 'moonBite', q: 'Nguyệt Nữ khóa con Sói cuối cùng thì đêm đó Sói còn cắn được không?', src: 'mo', c: [[false, 'Không'], [true, 'Vẫn cắn một người']] },
@@ -397,7 +398,7 @@ function chain(g, dead, spare = {}, pin = g.pin) {
 
 /* Tính kết quả đêm. Hàm thuần: không sửa g. */
 function resolve(g) {
-  const c = ctx(g), a = g.acts, dead = new Map(), saved = [], turned = [], notes = [];
+  const c = ctx(g), a = g.acts, dead = new Map(), saved = [], turned = [], notes = [], felt = []; // felt: bị cắn, còn sống nhờ sức của chính lá
   const guard = c.act('guard')[0], healed = g.heal ? c.act('witch', 'heal')[0] : null;
   const st = { elderLife: g.elderLife, armed: g.armed, doom: g.doom && g.doom.night > g.night ? g.doom : null, hex: { ...g.hex } };
   const hit = (id, cause) => {
@@ -418,9 +419,9 @@ function resolve(g) {
     if (healed === id) { saved.push([id, 'wolf', L('được Phù Thủy cứu', 'saved by the Witch')]); continue; }
     if (on && (p.role === 'assassin' || p.role === 'arsonist')) { saved.push([id, 'wolf', L('Sói không giết được lá này', 'werewolves cannot kill this card')]); continue; }
     if (on && p.role === 'cursed') { turned.push([id, L('Kẻ Bị Nguyền bị cắn', 'Cursed was bitten')]); continue; }
-    if (on && p.role === 'elder' && st.elderLife) { st.elderLife = false; saved.push([id, 'wolf', L('Già Làng mất mạng đầu tiên', 'Village Elder lost the first life')]); continue; }
+    if (on && p.role === 'elder' && st.elderLife) { st.elderLife = false; felt.push(id); saved.push([id, 'wolf', L('Già Làng mất mạng đầu tiên', 'Village Elder lost the first life')]); continue; }
     if (st.armed && !isPack(p)) { st.armed = false; turned.push([id, L('hiệu ứng Cái Chết Đen', 'Black Death effect')]); continue; }
-    if (on && p.role === 'tough' && !(g.doom && g.doom.id === id)) { st.doom = { id, night: g.night + 1 }; saved.push([id, 'wolf', L('Cứng Cỏi, sẽ chết đêm sau', 'Tough Guy, dies next night')]); continue; }
+    if (on && p.role === 'tough' && !(g.doom && g.doom.id === id)) { st.doom = { id, night: g.night + 1 }; felt.push(id); saved.push([id, 'wolf', L('Cứng Cỏi, sẽ chết đêm sau', 'Tough Guy, dies next night')]); continue; }
     die(id, 'wolf');
   }
   const strike = (id, cause) => { if (id && hit(id, cause)) die(id, cause); };
@@ -450,7 +451,7 @@ function resolve(g) {
   const black = [...dead.keys()].some(id => { const p = byId(g, id); return p.role === 'black' && c.passive(p); });
   if (black) { st.armed = true; notes.push(L('Cái Chết Đen đã chết: nạn nhân kế tiếp của bầy Sói sẽ hóa Sói.', 'Black Death died: the pack\'s next victim turns werewolf.')); }
   if (st.doom && dead.has(st.doom.id)) st.doom = null;
-  return { deaths: [...dead].map(([id, causes]) => ({ id, causes })), saved, turned: turnedNow, notes, st, burn, shots, pin, c };
+  return { deaths: [...dead].map(([id, causes]) => ({ id, causes })), saved, turned: turnedNow, felt: felt.filter(id => !dead.has(id)), notes, st, burn, shots, pin, c };
 }
 
 const say = (g, text) => g.log.push({ n: g.night, ph: g.phase, text });
@@ -602,6 +603,7 @@ if (EN) {
     guardAll: ['What does the Bodyguard block?', 'page 5: "cannot be killed during the night"', 'Every night attack', 'Werewolf bites only'],
     hunterPin: ['How does the Hunter kill?', 'book: choose after dying; pinning in advance is your table\'s rule', 'Pin every night', 'Choose after dying'],
     moonPassive: ['Does the Moon Maiden also block passive powers?', 'Village Elder, Hunter, Tough Guy, Cursed, Black Death, the Assassin\'s and Arsonist\'s immunity', 'Yes', 'No'],
+    tellBitten: ['Tell the Village Elder and the Tough Guy when they are bitten and survive?', '', 'No', 'Yes'],
     look: ['What does the Seer see?', 'the Vietnamese book says "villager or werewolf", the English one adds Vampire; Good / Bad is your table\'s rule', 'Good / Bad', 'Villager / Werewolf', 'Villager / Vampire / Werewolf'],
     bigbadCall: ['When does the Big Bad Wolf pick the second victim?', 'page 6 says with the pack, page 3 says separately', 'During the pack\'s turn', 'Wakes separately after'],
     moonBite: ['If the Moon Maiden blocks the last werewolf, can it still bite that night?', '', 'No', 'Still bites one'],
