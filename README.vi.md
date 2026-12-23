@@ -59,6 +59,7 @@ Mở http://localhost:8000. Muốn mở bằng điện thoại thì dùng địa
 - Kẻ Bị Nguyền chơi phe Dân tới khi bị cắn, nhưng được tính là một Sói khi ghép bộ.
 - Cặp đôi khác phe và Cupid là một phe riêng.
 - Đàn Sói có Sói Đầu Đàn được cắn tối đa hai người ngồi kề nhau.
+- Hai tù nhân ra hiệu cho nhau trong im lặng. Quản Ngục có thể đưa vũ khí cho một người, người đó tự quyết giết hay không; người kia không biết có vũ khí hay không.
 - Người bị Nguyệt Nữ khóa được quản trò báo.
 
 ## Nguồn đối chiếu luật: Ultimate Werewolf

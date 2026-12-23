@@ -56,6 +56,7 @@ These are the defaults. Most can be changed under **Rules**.
 - The Cursed is on the village side until bitten, but counts as one werewolf when building a deck.
 - Cross-side lovers and Cupid form their own side.
 - While the Big Bad Wolf lives, the pack may bite up to two neighbouring players.
+- Jailed players gesture to each other silently. The Jailer may arm one of them, who decides whether to kill; the other does not know whether a weapon was given.
 - The moderator tells a player that the Moon Maiden has blocked them.
 
 ## Rules reference: Ultimate Werewolf

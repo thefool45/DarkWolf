@@ -348,6 +348,16 @@ function extras(id, info) {
     out.push(`<div class="seg">${btn('mode', g.heal ? L('Bình cứu', 'Heal potion') : L('Bình cứu (đã dùng)', 'Heal (used)'), { v: 'heal', on: S.mode === 'heal', id: 'mode-heal' })}${btn('mode', g.poison ? L('Bình độc', 'Poison') : L('Bình độc (đã dùng)', 'Poison (used)'), { v: 'poison', on: S.mode === 'poison', id: 'mode-poison' })}</div>`);
     p(v === null ? L('Theo quy ước, Phù Thủy không còn được biết ai bị cắn.', 'By your rule, the Witch is no longer told who was bitten.') + (g.heal ? L(' Nếu muốn cứu thì phải đoán.', ' Saving means guessing.') : '') : v.length ? L(`Chỉ cho Phù Thủy: ${names(v)} bị cắn.`, `Show the Witch: ${names(v)} bitten.`) : L('Đêm nay không ai bị cắn.', 'Nobody was bitten tonight.'));
   }
+  // Luật của bàn: tù nhân ra hiệu cho nhau, người cầm vũ khí tự quyết, người kia không biết có vũ khí hay không.
+  if (id === 'jailer' && info.able && (a.jailer || []).length === 2) {
+    const steps = [
+      L('Hỏi Quản Ngục: đưa vũ khí cho ai, hay không đưa. Rồi cho Quản Ngục ngủ.', 'Ask the Jailer: who gets a weapon, or nobody. Then put the Jailer to sleep.'),
+      L(`Chạm vai ${names(a.jailer)}: hai người mở mắt, ra hiệu cho nhau trong im lặng, rồi nhắm lại.`, `Tap ${names(a.jailer)}: they open their eyes, gesture silently, then close them.`),
+      L('Nếu có đưa vũ khí, chạm vai người cầm.', 'If a weapon was given, tap its holder.'),
+      L('Luôn hô, kể cả khi không đưa: “Ai đang cầm vũ khí, có giết không? Gật hoặc lắc.”', 'Always ask, even with no weapon: “Whoever holds the weapon, do you kill? Nod or shake.”'),
+    ];
+    out.push(`<ol class="note stack small guide">${steps.map(t => `<li>${t}</li>`).join('')}</ol>`);
+  }
   if (id === 'arsonist' && info.able) out.push(`<div class="seg">${btn('ignite', L('Tẩm xăng', 'Douse'), { v: '', on: !a.ignite })}${btn('ignite', L(`Đốt ${g.doused.filter(x => M.byId(g, x).alive).length} người đã tẩm`, `Burn ${g.doused.filter(x => M.byId(g, x).alive).length} doused`), { v: '1', on: !!a.ignite, off: !g.doused.length })}</div>`);
   return out.join('');
 }
@@ -365,7 +375,7 @@ function outcome(id, info) {
     if (did.length) p(did.join('. ') + '.');
   }
   if (id === 'jailer' && (a.jailer || []).length === 2 && info.able) {
-    out.push(`<div class="stack"><b>${L('Đưa vũ khí thì ai chết trong tù?', 'If a weapon is handed out, who dies in jail?')}</b><div class="seg">${btn('weapon', L('Không ai', 'Nobody'), { v: '', on: !a.weapon })}${a.jailer.map(x => btn('weapon', N(x) + L(' chết', ' dies'), { v: x, on: a.weapon === x })).join('')}</div></div>`);
+    out.push(`<div class="stack"><b>${L('Ai chết trong tù? Người cầm vũ khí lắc đầu thì chọn “Không ai”.', 'Who dies in jail? If the holder shakes their head, pick “Nobody”.')}</b><div class="seg">${btn('weapon', L('Không ai', 'Nobody'), { v: '', on: !a.weapon })}${a.jailer.map(x => btn('weapon', N(x) + L(' chết', ' dies'), { v: x, on: a.weapon === x })).join('')}</div></div>`);
     if (c.canEscape) out.push(`<div class="stack"><b>${L('Cả hai tù nhân đều là Sói.', 'Both prisoners are werewolves.')}</b><div class="seg">${btn('escape', L('Ở lại tù', 'Stay in jail'), { v: '', on: !a.escape })}${btn('escape', L('Vượt ngục, giết Quản Ngục', 'Escape, kill the Jailer'), { v: '1', on: !!a.escape })}</div></div>`);
   }
   if (id === 'seer' && info.able && (a.seer || []).length) { const r = M.seerSees(g, a.seer[0]); out.push(`<p class="note${[L('Dân', 'Villager'), L('Tốt', 'Good')].includes(r) ? '' : ' hot'}">${N(a.seer[0])} ${L('là', 'is')} <span class="big">${r}</span></p>`); }
