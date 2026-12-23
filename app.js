@@ -422,10 +422,13 @@ const roleRow = p => {
 function secrets(g, r) {
   return [...r.deaths.map(d => L(`${M.nameOf(g, d.id)} chết: ${M.why(d)}.`, `${M.nameOf(g, d.id)} died: ${M.why(d)}.`)), ...r.turned.map(([id, w]) => L(`${M.nameOf(g, id)} hóa Sói (${w}). Không công bố.`, `${M.nameOf(g, id)} turns werewolf (${w}). Do not announce.`)), ...r.saved.map(([id, k, w]) => L(`${M.nameOf(g, id)} thoát chết: ${M.CAUSE[k]}, ${w}.`, `${M.nameOf(g, id)} survives: ${M.CAUSE[k]}, ${w}.`)), ...r.notes];
 }
-/* Cupid không biết vai của cặp đôi nên quản trò phải báo. */
+/* Cupid không biết vai của cặp đôi nên quản trò phải báo. Không gọi ba người dậy cùng: cặp đôi không được biết Cupid là ai. */
 function loveLine(g) {
-  const t = M.loveTeam(g);
-  return g.night === 1 && t.length ? [L(`Cặp đôi khác phe: ${join(t.map(id => M.nameOf(g, id)))} là một phe riêng. Chạm vai báo cho họ biết.`, `Cross-side lovers: ${join(t.map(id => M.nameOf(g, id)))} form their own side. Tap their shoulders to tell them.`)] : [];
+  const t = M.loveTeam(g), pair = M.loversOf(g);
+  if (g.night !== 1 || !t.length) return [];
+  const cupid = t.filter(id => !pair.includes(id)).map(id => M.nameOf(g, id)), two = join(pair.map(id => M.nameOf(g, id)));
+  return [L(`Cặp đôi khác phe. Không gọi ai mở mắt. Chạm vai ${two}, báo hai người là phe riêng.`, `Cross-side lovers. Nobody opens their eyes. Tap ${two}: they are their own side.`),
+    ...cupid.map(n => L(`Đi riêng tới chạm vai Cupid (${n}), báo Cupid cùng phe với cặp đôi. Cặp đôi không được biết Cupid là ai.`, `Separately, tap Cupid (${n}): Cupid sides with the lovers. The lovers must not learn who Cupid is.`))];
 }
 /* Quy ước tellBitten: báo lúc mọi người còn nhắm mắt, sau khi đã biết Bảo Vệ và Phù Thủy làm gì. */
 const tellLine = (g, r) => g.opts.tellBitten ? r.felt.map(id => L(`Chạm vai ${M.nameOf(g, id)}, báo đã bị Sói cắn.`, `Tap ${M.nameOf(g, id)} on the shoulder: they were bitten.`)) : [];
