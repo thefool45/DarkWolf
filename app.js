@@ -212,13 +212,13 @@ function viewPlayers() {
   const seat = i => {
     const p = S.names[i];
     return swapOn ? `<li><button type="button" class="seat" id="seat-${p.id}" data-a="swap" data-v="${p.id}" aria-pressed="${swapA === p.id}"><i>${i + 1}</i><b>${esc(nm(i))}</b></button></li>`
-      : `<li><label class="seat"><i>${i + 1}</i><input id="name-${p.id}" data-name="${i}" value="${esc(p.name)}" placeholder="${L('Người', 'Player')} ${i + 1}" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="next" aria-label="${L('Tên ghế', 'Name for seat')} ${i + 1}"></label></li>`;
+      : `<li class="seatrow"><label class="seat"><i>${i + 1}</i><input id="name-${p.id}" data-name="${i}" value="${esc(p.name)}" placeholder="${L('Người', 'Player')} ${i + 1}" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="next" aria-label="${L('Tên ghế', 'Name for seat')} ${i + 1}"></label>${btn('seatDel', '✕', { v: p.id, id: 'x-' + p.id, c: 'x', off: n <= 3, l: `${L('Xóa ghế', 'Remove seat')} ${i + 1}: ${esc(nm(i))}` })}</li>`;
   };
   return dots() + roomStrip() + `<div class="duo"><div class="stack"><div class="row between"><div class="step">${btn('less', '−', { l: L('Bớt một ghế', 'Remove a seat'), off: n <= 3, id: 'less' })}<input id="count" type="number" inputmode="numeric" min="3" max="29" value="${n}" aria-label="${L('Số người', 'Number of players')}" enterkeyhint="done">${btn('more', '+', { l: L('Thêm một ghế', 'Add a seat'), off: n >= 29, id: 'more' })}</div>${btn('swapMode', swapOn ? L(L('Xong', 'Done'), 'Done') : L('Đổi chỗ', 'Swap seats'), { on: swapOn, id: 'swapMode' })}</div>
     <div class="row">${btn('shuffle', L('Xáo chỗ ngẫu nhiên', 'Shuffle seats'), { off: S.names.filter(p => p.name.trim()).length < 2, id: 'shuffle' })}${before ? btn('seatsBack', L('Trả lại như cũ', 'Restore'), { c: 'quiet', id: 'seatsBack' }) : ''}</div>
     <p class="soft">${!swapOn ? L('Nhập tên theo đúng chỗ ngồi quanh bàn.', 'Enter names in seating order around the table.') : a < 0 ? L('Chạm hai ghế để đổi chỗ cho nhau.', 'Tap two seats to swap them.') : L(`Chạm ghế muốn đổi với ${esc(nm(a))}.`, `Tap the seat to swap with ${esc(nm(a))}.`)}</p>
     ${a >= 0 ? `<div class="row">${btn('seatDel', L(`Bỏ ghế ${esc(nm(a))}`, `Remove ${esc(nm(a))}'s seat`), { off: n <= 3 })}</div>` : ''}<p id="dup" class="soi">${dupText()}</p></div>
-  <div class="mid table"><ol>${ix.slice(0, half).map(seat).join('')}</ol><div class="board">${WOLF}<b>${n} ${L('người', 'players')}</b></div><ol>${ix.slice(half).reverse().map(seat).join('')}</ol></div>
+  <div class="mid table setup"><ol>${ix.slice(0, half).map(seat).join('')}</ol><div class="board">${WOLF}<b>${n} ${L('người', 'players')}</b></div><ol>${ix.slice(half).reverse().map(seat).join('')}</ol></div>
   <div class="stack after">${benchBox()}<details class="note"><summary>${L('Dán cả danh sách tên', 'Paste a list of names')}</summary><div class="stack" style="margin-top:10px"><textarea id="paste" rows="4" aria-label="${L('Danh sách tên', 'List of names')}" placeholder="${L('Mỗi dòng một tên, hoặc cách nhau bằng dấu phẩy', 'One name per line, or separated by commas')}"></textarea>${btn('paste', L('Thay danh sách ghế', 'Replace seats'))}</div></details>
     <div class="row">${btn('clearNames', L('Xóa hết tên', 'Clear all names'), { c: 'quiet' })}</div></div></div>`;
 }
@@ -603,7 +603,7 @@ const A = {
   seatsBack: () => { if (before) S.names = before; before = null; swapA = null; render(); },
   swapMode: () => { swapOn = !swapOn; swapA = null; render(); },
   swap: v => { if (!swapA || swapA === v) swapA = swapA ? null : v; else { swap(S.names, S.names.findIndex(p => p.id === swapA), S.names.findIndex(p => p.id === v)); swapA = null; } render(); },
-  seatDel: () => { S.names = S.names.filter(p => p.id !== swapA); swapA = null; render(); },
+  seatDel: v => { before = S.names.slice(); S.names = S.names.filter(p => p.id !== (v || swapA)); swapA = null; render(); },
   paste: () => {
     const typed = $('#paste').value.split(/[\n,;]+/).map(x => x.trim().slice(0, 24)).filter(Boolean).slice(0, 29);
     if (typed.length < 3) { $('#dup').textContent = L('Cần ít nhất 3 tên.', 'Need at least 3 names.'); return; }
