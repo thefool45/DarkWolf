@@ -90,10 +90,16 @@ const nameProblem = () => {
   if (S.names.some(p => !p.name.trim())) return L('Phòng tính điểm theo tên: hãy nhập đủ tên.', 'Rooms score by name: fill in every name.');
   return new Set(S.names.map(p => R.norm(p.name))).size < S.names.length ? L('Tên đang bị trùng, điểm sẽ lẫn vào nhau.', 'Duplicate names would mix up scores.') : '';
 };
-const newRoomForm = () => `<div class="row"><input id="roomName" value="${esc(roomDraft)}" maxlength="30" placeholder="${L('Tên phòng, ví dụ: Tối thứ Sáu', 'Room name, e.g. Friday night')}" aria-label="${L('Tên phòng mới', 'New room name')}" autocomplete="off" enterkeyhint="done" style="flex:1 1 180px;width:auto">${btn('roomNew', L('Tạo phòng', 'Create room'))}</div>`;
+const defaultRoom = () => L('Bàn ngày ', 'Table ') + new Date().toLocaleDateString(L('vi-VN', 'en-GB'), { day: 'numeric', month: 'numeric' });
+const newRoomForm = () => `<div class="row"><input id="roomName" value="${esc(roomDraft)}" maxlength="30" placeholder="${esc(defaultRoom())}" aria-label="${L('Tên phòng mới', 'New room name')}" autocomplete="off" enterkeyhint="done" style="flex:1 1 180px;width:auto">${btn('roomNew', L('Tạo phòng', 'Create room'))}</div>`;
 function roomStrip() {
   const room = curRoom();
-  if (!room) return `<div class="row">${btn('room', L('Tính điểm theo phòng', 'Keep score in a room'), { id: 'toRoom' })}</div>`;
+  if (!room) {
+    const list = store.rooms();
+    return `<section class="note stack"><b>${L('Tạo phòng để ván được tính điểm', 'Create a room so games are scored')}</b>
+      ${list.length ? `<div class="row">${list.map(r => btn('roomUse', `${esc(r.name)} (${store.games(r.id).length} ${L('ván', 'games')})`, { v: r.id, id: 'u-' + r.id })).join('')}</div>` : ''}
+      ${newRoomForm()}<div class="row">${btn('room', L('Khôi phục điểm đã sao lưu', 'Restore a backup'), { c: 'quiet', id: 'toRoom' })}</div></section>`;
+  }
   const n = store.games(room.id).length;
   return `<div class="note row between"><span style="flex:1">${L('Phòng', 'Room')} <b>${esc(room.name)}</b><br><span class="small soft">${n ? n + L(' ván đã ghi', ' games recorded') : L('Chưa có ván nào', 'No games yet')}</span></span><span class="row">${btn('rooms', L('Đổi phòng', 'Switch room'), { id: 'switchRoom' })}${btn('room', L('Bảng điểm', 'Scores'), { id: 'toRoom' })}</span></div>`;
 }
@@ -127,7 +133,7 @@ function restore(text) {
 const confirmRow = (key, label, yes, v) => ask === key ? `<span class="row">${btn(yes, L('Xóa thật', 'Really delete'), { v, c: 'go' })}${btn('ask', L('Giữ lại', 'Keep'), { v: '' })}</span>` : btn('ask', label, { v: key, c: 'quiet' });
 function viewRoom() {
   const room = curRoom(), list = store.rooms(), others = list.filter(r => !room || r.id !== room.id);
-  const pick = `<section class="stack"><h2 style="font-size:26px">${room ? L('Phòng khác', 'Other rooms') : L('Chọn phòng', 'Pick a room')}</h2>${others.length ? `<div class="row">${others.map(r => btn('roomUse', `${esc(r.name)} (${store.games(r.id).length} ${L('ván', 'games')})`, { v: r.id, id: 'u-' + r.id })).join('')}</div>` : ''}${newRoomForm()}${room ? `<div class="row">${btn('roomUse', L('Chơi không tính điểm', 'Play without scoring'), { v: '', c: 'quiet' })}</div>` : ''}</section>`;
+  const pick = `<section class="stack"><h2 style="font-size:26px">${room ? L('Phòng khác', 'Other rooms') : L('Chọn phòng', 'Pick a room')}</h2>${others.length ? `<div class="row">${others.map(r => btn('roomUse', `${esc(r.name)} (${store.games(r.id).length} ${L('ván', 'games')})`, { v: r.id, id: 'u-' + r.id })).join('')}</div>` : ''}${newRoomForm()}</section>`;
   if (!room) return `<div class="center stack"><p>${L('Phòng giữ bảng điểm qua nhiều ván. Người chơi vào ra tùy ý, điểm tính theo tên.', 'A room keeps scores across games. Players can come and go; scores follow names.')}</p>${pick}<p class="small soft">${savedNote()}</p>${backupBox()}</div>`;
   const games = store.games(room.id), who = m => esc((room.members.find(x => x.id === m) || { name: '?' }).name);
   const m = editing && room.members.find(x => x.id === editing);
@@ -405,7 +411,7 @@ function viewNight() {
     ${id === 'witch' && !role && !(g.heal && g.poison) ? `<p class="soft">${L('Vẫn hỏi đủ hai câu dù bình đã hết, để cả làng không đoán được.', 'Ask both questions even when a potion is used up, so nobody can guess.')}</p>` : ''}
     ${list.slice(i + 1).some(x => (x === 'witch' ? [...(g.acts.heal || []), ...(g.acts.poison || [])] : g.acts[x] || []).length) ? `<p class="note">${L('Đang xem lại lượt trước. Lựa chọn ở các lượt sau vẫn giữ.', 'Reviewing an earlier step. Later picks are kept.')}</p>` : ''}
     ${dropped.length && (id === 'wolves' || id === 'witch') ? `<p class="note hot">${L(`Đã bỏ “cứu ${names(dropped)}” vì người bị cắn vừa đổi. Hỏi lại Phù Thủy.`, `Removed “save ${names(dropped)}” because the victim changed. Ask the Witch again.`)}</p>` : ''}
-    ${!role && info.why ? `<p class="note">${info.why}</p>` : ''}${role ? '' : extras(id, info)}
+    ${!role && info.why ? `<p class="note hot">${info.why}</p>` : ''}${role ? '' : extras(id, info)}
     </div>
   <div class="stack mid">${ask ? `<p class="ask">${ask}</p>` : ''}${t}</div>
   <div class="stack after">${known.length ? `<p class="soft">${L('Giữ lá', 'Held by')}: ${known.map(p => esc(p.name)).join(', ')} ${g.dealt || g.night > 1 ? '' : btn('unassign', L('Gán lại', 'Reassign'), { c: 'quiet' })}</p>` : ''}</div></div>`;
@@ -481,7 +487,7 @@ const tip = () => info ? `<p class="end">${info}</p>` : '';
 function bar() {
   const g = S.g, n = S.names.length;
   switch (S.screen) {
-    case 'players': { const bad = nameProblem(); return (bad ? `<p class="end">${bad}</p>` : '') + btn('tab', L('Tiếp: chọn lá', 'Next: pick cards'), { v: 'deck', c: 'go', id: 'next', off: !!bad }); }
+    case 'players': { const bad = curRoom() ? nameProblem() : L('Tạo hoặc chọn một phòng ở đầu trang trước đã.', 'Create or pick a room at the top first.'); return (bad ? `<p class="end">${bad}</p>` : '') + btn('tab', L('Tiếp: chọn lá', 'Next: pick cards'), { v: 'deck', c: 'go', id: 'next', off: !!bad }); }
     case 'room': return tip() + btn('roomBack', S.back === 'end' ? L('Về kết quả', 'Back to results') : L('Về bàn chơi', 'Back to table'), { c: 'go', id: 'next' });
     case 'deck': return tip() + btn('tab', L('Lùi', 'Back'), { v: 'players', id: 'prev' }) + btn('tab', S.want.length ? L(`Ra bộ bài từ ${S.want.length} lá đã chọn`, `Build deck from ${S.want.length} picks`) : L('Để app chọn hết', 'Let the app choose'), { v: 'kit', c: 'go', id: 'next' });
     case 'kit': return tip() + btn('tab', L('Lùi', 'Back'), { v: 'deck', id: 'prev' }) + btn('tab', L('Tiếp: chia bài', 'Next: deal'), { v: 'start', c: 'go', off: M.checkDeck(S.deck, n).err.length, id: 'next' });
@@ -510,12 +516,14 @@ function bar() {
 }
 function render(top) {
   const keep = document.activeElement && document.activeElement.id, g = S.g, sc = S.screen;
+  if (SETUP.includes(sc) && sc !== 'players' && !curRoom()) { S.screen = 'players'; return render(top); } // chưa có phòng thì chưa chơi
   if (sc === 'night' && !['check', 'dawn'].includes(S.step) && !stepsNow().includes(S.step)) S.step = stepsNow()[0] || 'dawn';
   document.body.dataset.screen = sc;
   document.body.dataset.phase = sc === 'day' ? 'day' : 'night';
   const play = ['night', 'day', 'end'].includes(sc);
   $('#title').textContent = sc === 'night' ? `${L('Đêm', 'Night')} ${g.night}` : sc === 'day' ? `${L('Ngày', 'Day')} ${g.night}` : { end: L('Kết quả', 'Results'), players: L('Người chơi', 'Players'), deck: L('Chọn lá', 'Pick cards'), kit: L('Bộ bài', 'Deck'), start: L('Chia bài', 'Deal'), reveal: L('Xem bài', 'See cards'), room: L('Phòng', 'Room') }[sc];
-  $('#tools').innerHTML = play ? btn('undo', L('Hoàn tác', 'Undo'), { off: !S.undo.length, id: 'undo' }) + (sc === 'end' ? '' : btn('hide', S.hide ? L('Hiện vai', 'Show roles') : L('Che vai', 'Hide roles'), { id: 'hide' })) + btn('panel', L('Sổ tay', 'Notes'), { id: 'open' }) + (sc === 'end' ? '' : btn('quitAsk', L('Thoát', 'Exit'), { id: 'quit' })) : sc === 'reveal' ? btn('quitAsk', L('Thoát', 'Exit'), { id: 'quit' }) : sc === 'room' ? '' : btn('panel', L('Thứ tự và quy ước', 'Order and rules'), { id: 'open' }) + langBtn();
+  const score = play ? (sc !== 'end' && gameRoom() ? btn('points', L('Điểm', 'Scores'), { id: 'score' }) : '') : sc !== 'room' && curRoom() ? btn('room', L('Điểm', 'Scores'), { id: 'score' }) : '';
+  $('#tools').innerHTML = play ? score + btn('undo', L('Hoàn tác', 'Undo'), { off: !S.undo.length, id: 'undo' }) + (sc === 'end' ? '' : btn('hide', S.hide ? L('Hiện vai', 'Show roles') : L('Che vai', 'Hide roles'), { id: 'hide' })) + btn('panel', L('Sổ tay', 'Notes'), { id: 'open' }) + (sc === 'end' ? '' : btn('quitAsk', L('Thoát', 'Exit'), { id: 'quit' })) : sc === 'reveal' ? btn('quitAsk', L('Thoát', 'Exit'), { id: 'quit' }) : sc === 'room' ? '' : score + btn('panel', L('Thứ tự và quy ước', 'Order and rules'), { id: 'open' }) + langBtn();
   $('#main').innerHTML = { players: viewPlayers, deck: viewDeck, kit: viewKit, start: viewStart, reveal: viewReveal, night: viewNight, day: viewDay, end: viewEnd, room: viewRoom }[sc]();
   if (sc === 'night') $('#main').insertAdjacentHTML('afterbegin', doneLine());
   $('#bar').innerHTML = bar();
@@ -763,10 +771,9 @@ const A = {
   switch: () => { switching = !switching; },
   rooms: () => { A.room(); switching = true; render(true); },
   room: () => { switching = false; S.back = S.screen; S.screen = 'room'; ask = ''; editing = null; copied = ''; info = ''; render(true); },
-  roomBack: () => { S.screen = S.back === 'end' && S.g ? 'end' : 'players'; ask = ''; editing = null; info = ''; render(true); },
+  roomBack: () => { S.screen = S.back === 'end' && S.g ? 'end' : SETUP.includes(S.back) ? S.back : 'players'; ask = ''; editing = null; info = ''; render(true); },
   roomNew: () => {
-    const name = $('#roomName').value.trim();
-    if (!name) { $('#roomName').focus(); return; }
+    const name = $('#roomName').value.trim() || defaultRoom(); // bỏ trống thì lấy tên theo ngày
     const room = { id: uid(), name, at: Date.now(), pts: { ...R.POINTS }, members: [] };
     roomDraft = ''; switching = false; store.saveRoom(room);
     if (S.screen === 'end') A.attach(room.id); else { S.room = room.id; render(true); }
@@ -819,6 +826,7 @@ const A = {
     render();
   },
   panel: () => { quitting = false; tab = S.screen === 'end' ? 'log' : tab; $('#panel').innerHTML = panel(); $('#panel').showModal(); },
+  points: () => { quitting = false; tab = 'points'; $('#panel').innerHTML = panel(); $('#panel').showModal(); },
   close: () => $('#panel').close(), ptab: v => { tab = v; render(); },
   alive: v => { snap(); const p = M.byId(S.g, v); p.alive = !p.alive; p.end = p.alive ? '' : L('Quản trò đánh dấu', 'Marked by moderator'); M.say(S.g, L(`Quản trò đánh dấu ${p.name} ${p.alive ? 'còn sống' : 'đã chết'}.`, `Moderator marked ${p.name} ${p.alive ? 'alive' : 'dead'}.`)); render(); },
 };

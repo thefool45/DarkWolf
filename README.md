@@ -18,7 +18,7 @@ To host it on GitHub Pages: **Settings → Pages**, then pick the branch that ho
 
 ## How a game goes
 
-1. **Players:** type names in seating order, or paste a list. Create a room if you want to keep score.
+1. **Players:** create or pick a room (required, so every game is scored), then type names in seating order or paste a list.
 2. **Pick cards:** tap the cards you want, or load a saved set. Choose a total score range (default exactly 0).
 3. **Deck:** the app builds the closest deck. Replace single cards, ask for another deck, or edit by hand.
 4. **Deal:** deal physical cards, or let the app deal and pass the phone around.

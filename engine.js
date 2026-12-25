@@ -310,10 +310,10 @@ function stepInfo(g, id) {
     const p = ps.find(x => x.alive) || ps[0];
     why = p.turned && p.alive ? L('Đã hóa Sói, không còn chức năng này. Vẫn hô như thường.', 'Turned werewolf and lost this power. Still call as usual.')
       : !p.alive ? L('Đã chết. Vẫn hô như thường (điều 5).', 'Dead. Still call as usual (rule 5).')
-      : p.id === c.blocked ? L('Đang bị Nguyệt Nữ khóa đêm nay.', 'Blocked by the Moon Maiden tonight.')
-      : c.jailed.includes(p.id) ? L('Đang ở tù đêm nay.', 'In jail tonight.')
-      : p.id === c.tamed ? L('Bị ếm thành dân đêm nay.', 'Hexed into a villager tonight.')
-      : L('Cả làng đã mất sức mạnh vì treo nhầm Già Làng.', 'The village lost its powers by lynching the Village Elder.');
+      : p.id === c.blocked ? L('Đang bị Nguyệt Nữ khóa đêm nay. Vẫn hô như thường.', 'Blocked by the Moon Maiden tonight. Still call as usual.')
+      : c.jailed.includes(p.id) ? L('Đang ở tù đêm nay. Vẫn hô như thường.', 'In jail tonight. Still call as usual.')
+      : p.id === c.tamed ? L('Bị ếm thành dân đêm nay. Vẫn hô như thường.', 'Hexed into a villager tonight. Still call as usual.')
+      : L('Cả làng đã mất sức mạnh vì treo nhầm Già Làng. Vẫn hô như thường.', 'The village lost its powers by lynching the Village Elder. Still call as usual.');
   }
   return { actors: ps.map(p => p.id), able: ok.length > 0, why };
 }

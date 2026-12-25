@@ -21,7 +21,7 @@ Mở http://localhost:8000. Muốn mở bằng điện thoại thì dùng địa
 
 ## Cách dùng
 
-1. **Người chơi:** nhập tên theo đúng chỗ ngồi, hoặc dán cả danh sách. Muốn tính điểm thì tạo phòng.
+1. **Người chơi:** tạo hoặc chọn phòng (bắt buộc, để ván nào cũng được tính điểm), rồi nhập tên theo đúng chỗ ngồi hoặc dán cả danh sách.
 2. **Chọn lá:** chạm những lá muốn chơi, hoặc lấy bộ lưu sẵn. Đặt khoảng tổng điểm (mặc định đúng 0).
 3. **Bộ bài:** app ghép bộ sát khoảng điểm. Có thể thay từng lá, xin bộ khác hoặc chỉnh tay.
 4. **Chia bài:** chia bài thật, hoặc để app chia và chuyền máy cho từng người xem.

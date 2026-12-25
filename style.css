@@ -99,3 +99,7 @@ ol.guide{list-style:decimal;padding-left:30px}
 .seatrow{position:relative}.seatrow label.seat{padding-right:40px}
 .seatrow button.x{position:absolute;right:0;top:0;bottom:0;width:44px;padding:0;border:0;background:none;color:var(--soft);font-size:17px}
 @media(max-width:600px){.table.setup{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.table.setup .board{display:none}}
+/* Năm nút đầu trang trên máy 320px: thu nhỏ, hết chỗ thì xuống dòng chứ không tràn. */
+#tools{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+@media(max-width:360px){#top{padding:6px 10px}#tools{gap:4px}#top #tools button{padding:6px 5px;font-size:13px}}
+#tools button{min-width:44px;min-height:44px}
