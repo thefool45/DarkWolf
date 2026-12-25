@@ -72,16 +72,18 @@ function createStore(storage, key = 'masoi-rooms-v1') {
   const copy = x => JSON.parse(JSON.stringify(x));
   try { const d = JSON.parse(storage.getItem(key)); if (d && d.rooms) data = d; } catch (e) { /* chưa có hoặc bị chặn */ }
   const persist = () => { try { storage.setItem(key, JSON.stringify(data)); saved = true; } catch (e) { saved = false; } };
+  // Tab khác có thể vừa ghi: đọc lại trước khi sửa để không xóa mất ván của tab đó.
+  const pull = () => { if (saved) try { const d = JSON.parse(storage.getItem(key)); if (d && d.rooms) data = d; } catch (e) { /* giữ bản đang có */ } };
   const byTime = o => Object.values(o || {}).sort((a, b) => a.at - b.at);
   const putGame = (rid, g) => { (data.games[rid] = data.games[rid] || {})[g.id] = copy(g); };
   return {
     rooms: () => byTime(data.rooms),
     games: rid => byTime(data.games[rid]),
     room: id => data.rooms[id] || null,
-    saveRoom: r => { data.rooms[r.id] = copy(r); persist(); },
-    saveGame: (rid, g) => { putGame(rid, g); persist(); },
-    removeGame: (rid, gid) => { if (data.games[rid]) delete data.games[rid][gid]; persist(); },
-    removeRoom: id => { delete data.rooms[id]; delete data.games[id]; persist(); },
+    saveRoom: r => { pull(); data.rooms[r.id] = copy(r); persist(); },
+    saveGame: (rid, g) => { pull(); putGame(rid, g); persist(); },
+    removeGame: (rid, gid) => { pull(); if (data.games[rid]) delete data.games[rid][gid]; persist(); },
+    removeRoom: id => { pull(); delete data.rooms[id]; delete data.games[id]; persist(); },
     saved: () => saved,
     exportText: () => JSON.stringify({ app: 'masoi', v: 1, rooms: byTime(data.rooms).map(r => ({ ...r, games: byTime(data.games[r.id]) })) }),
     /* Gộp vào dữ liệu đang có; trùng id thì lấy theo bản sao lưu. Trả về số phòng, số ván đã nhận. */
@@ -89,6 +91,7 @@ function createStore(storage, key = 'masoi-rooms-v1') {
       let d;
       try { d = JSON.parse(text); } catch (e) { return null; }
       if (!d || d.app !== 'masoi' || !Array.isArray(d.rooms)) return null;
+      pull();
       let rooms = 0, games = 0;
       for (const r of d.rooms) {
         if (!okRoom(r)) continue;

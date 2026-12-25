@@ -208,3 +208,9 @@ test('gợi ý bộ bài luôn hợp lệ, đúng số Sói, cân điểm', () =
   }
   for (let n = 21; n <= 29; n++) { const d = M.suggest(n, false); assert.ok(d, `n=${n}`); assert.deepEqual(M.checkDeck(d, n).err, []); }
 });
+test('Tiên Tri soi người chưa gán lá: không đoán bừa khi kết quả còn tùy lá', () => {
+  const g = game(V + 'w:werewolf i:seer k:assassin'); g.players.forEach(p => { if (['villager', 'assassin'].includes(p.role)) p.role = null; });
+  assert.equal(M.seerSees(g, 'k'), null); assert.equal(M.seerSees(g, 'w'), 'Xấu');
+  M.byId(g, 'k').role = 'assassin'; assert.equal(M.seerSees(g, 'k'), 'Xấu');
+  assert.equal(M.seerSees(g, 'a'), 'Tốt'); // chỉ còn Dân Làng chưa gán nên chắc chắn
+});

@@ -104,3 +104,10 @@ test('bản sao lưu sai hoặc có mã lạ bị bỏ qua', () => {
   assert.deepEqual(s.importText(JSON.stringify(d)), { rooms: 1, games: 0 });
   d.rooms[0].id = '"><script>'; assert.deepEqual(R.createStore(memory()).importText(JSON.stringify(d)), { rooms: 0, games: 0 });
 });
+test('mở app ở hai tab: tab ghi sau không xóa mất ván của tab kia', () => {
+  const m = {}, box = { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; } };
+  const a = R.createStore(box), room = { id: 'r', name: 'P', at: 1, pts: { ...R.POINTS }, members: [] };
+  a.saveRoom(room); const b = R.createStore(box);
+  a.saveGame('r', { id: 'g1', at: 1, who: 'Phe Sói', results: [] }); b.saveGame('r', { id: 'g2', at: 2, who: 'Phe Sói', results: [] });
+  assert.deepEqual(R.createStore(box).games('r').map(g => g.id), ['g1', 'g2']);
+});

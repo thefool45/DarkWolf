@@ -145,10 +145,12 @@ function solver(n, o = {}) {
   const want = o.want || [], ban = o.ban || [], range = o.range || [0, 0], base = o.base || null, [lo, hi] = wolfRange(n);
   const isP = r => !!ROLES[r].pack, isT = r => ROLES[r].side === 'ba';
   const both = want.includes('assassin') && want.includes('arsonist'); // kỵ nhau: chỉ một lá vào được
-  const wp = want.filter(isP), wc = want.includes('cursed') ? 1 : 0, wt = want.filter(isT).length - both, U = want.reduce((t, r) => t + (isP(r) ? 0 : unitOf(r)), 0) - both;
+  const wolvesWanted = want.filter(isP), wc = want.includes('cursed') ? 1 : 0, wt = want.filter(isT).length - both, U = want.reduce((t, r) => t + (isP(r) ? 0 : unitOf(r)), 0) - both;
   const plan = (simple, wolves) => {
     const top = base ? wolves : Math.max(lo, Math.min(hi, simple ? 3 : 6, Math.floor(n / 3))), low = base ? wolves : lo;
-    const fits = !!base || U + Math.max(lo - wc, Math.min(wp.length, top - wc)) <= n;
+    const pal = r => r === 'white' || r === 'black';
+    const wp = top < 2 && !base ? wolvesWanted.filter(r => !pal(r)) : wolvesWanted; // bàn chỉ có một Sói thì hai lá này không vào được
+    const fits = !!base || U + Math.max(lo - wc, Math.min(wp.length, top - wc), wp.some(pal) ? 2 : 1) <= n;
     // Sói Trắng, Cái Chết Đen cần thêm một Sói thật đi cùng nên chiếm ít nhất 2 chỗ.
     const need = Math.max(1, wp.length, wp.includes('white') || wp.includes('black') ? 2 : 0); // luôn phải có một Sói thật
     // Bàn đông tới mức hết lá thường thì Kẻ Bị Nguyền được đứng ngoài số Sói, không thì thiếu bài.
@@ -368,8 +370,14 @@ function bites(g, c) {
   if (t.length && c.act('bigbad').length && neighbours(g, t[0]).includes(g.acts.bigbad[0])) t.push(g.acts.bigbad[0]);
   return t;
 }
+/* Đêm đầu chia bài thật, Tiên Tri dậy trước khi app biết ai giữ Sát Thủ, Kẻ Phóng Hỏa... Lá chưa gán mà kết quả
+   còn tùy lá thì trả về null để quản trò xem bài, không được đoán. */
 function seerSees(g, id) {
-  const p = byId(g, id), c = ctx(g);
+  const p = byId(g, id), left = p.role ? [p.role] : IDS.filter(r => missing(g, r)), all = [...new Set(left.map(r => seesAs(g, id, r)))];
+  return all.length === 1 ? all[0] : null;
+}
+function seesAs(g, id, role) {
+  const p = { ...byId(g, id), role }, c = ctx(g);
   // Phù Thủy hết bình độc (kể cả vừa dùng đêm nay) thì không còn giết được ai.
   const spent = p.role === 'witch' && !p.turned && (!g.poison || c.act('witch', 'poison').length > 0);
   if (g.opts.look === 'gb') return c.tamed !== id && !spent && (p.turned || g.opts.bad.includes(p.role)) ? L('Xấu', 'Bad') : L('Tốt', 'Good');
@@ -620,6 +628,6 @@ if (EN) {
   LIMITS.forEach((l, i) => { l.rule = rules[i]; });
 }
 
-const API = { L, LANG, whoName, ROLES, IDS, PACK, SIDES, STEPS, ORDER, OPTS, CAUSE, defaults, deckSize, deckScore, deckWolves, wolfSlots, wolfRange, checkDeck, LIMITS, RIVAL, unitOf, offRange, isBasic, solver, dropFixes, compose, suggest, replaceCard, newGame, byId, nameOf, living, isPack, isWolf, sideOf, holder, loversOf, loveTeam, neighbours, missing, ctx, stepInfo, hypnoNow, nightSteps, doubleBite, tidy, targets, witchVictims, bites, seerSees, resolve, why, applyNight, killDay, nextNight, wins, say };
+const API = { L, LANG, whoName, ROLES, IDS, PACK, SIDES, STEPS, ORDER, OPTS, CAUSE, defaults, deckSize, deckScore, deckWolves, wolfSlots, wolfRange, checkDeck, LIMITS, RIVAL, unitOf, offRange, isBasic, solver, dropFixes, compose, suggest, replaceCard, newGame, byId, nameOf, living, isPack, isWolf, sideOf, holder, loversOf, loveTeam, neighbours, missing, ctx, stepInfo, hypnoNow, nightSteps, doubleBite, tidy, targets, witchVictims, bites, seerSees, seesAs, resolve, why, applyNight, killDay, nextNight, wins, say };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.MS = API;
 })(typeof self !== 'undefined' ? self : this);

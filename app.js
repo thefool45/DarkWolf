@@ -39,7 +39,8 @@ function adopt(d) {
   if (S.step === 'bigbad' && S.opts.bigbadCall !== 'own') S.step = 'wolves';
   S.order = [...S.order.filter(x => STEPS[x]), ...M.ORDER.filter(x => !S.order.includes(x))];
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* bộ nhớ bị chặn: vẫn chơi được, chỉ không nhớ sau khi tải lại */ } }
+let lastSaved = null;
+function save() { if (document.hidden) return; try { const now = JSON.stringify(S); localStorage.setItem(KEY, now); lastSaved = now; } catch (e) { /* bộ nhớ bị chặn: vẫn chơi được, chỉ không nhớ sau khi tải lại */ } }
 const kitKey = old => [S.names.length, S.fill, ...S.want.slice().sort(), '/', ...S.ban.slice().sort(), ...(old ? [] : ['|', ...S.range])].join();
 const kitOpt = () => ({ want: S.want, ban: S.ban, easy: S.fill === 'easy', range: S.range });
 function makeKit(again) {
@@ -384,7 +385,13 @@ function outcome(id, info) {
     out.push(`<div class="stack"><b>${L('Ai chết trong tù? Người cầm vũ khí lắc đầu thì chọn “Không ai”.', 'Who dies in jail? If the holder shakes their head, pick “Nobody”.')}</b><div class="seg">${btn('weapon', L('Không ai', 'Nobody'), { v: '', on: !a.weapon })}${a.jailer.map(x => btn('weapon', N(x) + L(' chết', ' dies'), { v: x, on: a.weapon === x })).join('')}</div></div>`);
     if (c.canEscape) out.push(`<div class="stack"><b>${L('Cả hai tù nhân đều là Sói.', 'Both prisoners are werewolves.')}</b><div class="seg">${btn('escape', L('Ở lại tù', 'Stay in jail'), { v: '', on: !a.escape })}${btn('escape', L('Vượt ngục, giết Quản Ngục', 'Escape, kill the Jailer'), { v: '1', on: !!a.escape })}</div></div>`);
   }
-  if (id === 'seer' && info.able && (a.seer || []).length) { const r = M.seerSees(g, a.seer[0]); out.push(`<p class="note${[L('Dân', 'Villager'), L('Tốt', 'Good')].includes(r) ? '' : ' hot'}">${N(a.seer[0])} ${L('là', 'is')} <span class="big">${r}</span></p>`); }
+  if (id === 'seer' && info.able && (a.seer || []).length) {
+    const id = a.seer[0], r = M.seerSees(g, id), good = [L('Dân', 'Villager'), L('Tốt', 'Good')];
+    if (r === null) {
+      const left = IDS.filter(x => M.missing(g, x)), odd = left.filter(x => !good.includes(M.seesAs(g, id, x))), ok = M.seesAs(g, id, left.find(x => !odd.includes(x)) || left[0]);
+      out.push(`<div class="note hot stack"><b>${L(`Chưa biết lá của ${N(id)}. Xem bài của ${N(id)} trước khi trả lời.`, `${N(id)}'s card is not known yet. Look at it before answering.`)}</b><div class="row">${odd.map(x => btn('isRole', L(`Là ${ROLES[x].name}`, `It is ${ROLES[x].name}`), { v: id + ':' + x })).join('')}</div><span>${L(`Không phải ${odd.length > 1 ? 'các lá này' : 'lá này'} thì trả lời: ${ok}.`, `Otherwise answer: ${ok}.`)}</span></div>`);
+    } else out.push(`<p class="note${[L('Dân', 'Villager'), L('Tốt', 'Good')].includes(r) ? '' : ' hot'}">${N(a.seer[0])} ${L('là', 'is')} <span class="big">${r}</span></p>`);
+  }
   return out.length ? `<div class="end stack">${out.join('')}</div>` : '';
 }
 function viewNight() {
@@ -467,7 +474,7 @@ function viewDay() {
   if (g.hung) left.push(`<h2 class="big">${g.hung === 'none' ? L('Hôm nay không treo ai.', 'Nobody is lynched today.') : L(`${N(g.hung)} bị treo cổ.`, `${N(g.hung)} is lynched.`)}</h2>${moreLine}${g.lost && !S.hide ? `<p class="note">${L('Già Làng đã bị treo: các lá phe Dân mất chức năng từ giờ.', 'The Village Elder was lynched: village cards lose their powers from now.')}</p>` : ''}`);
   else {
     left.push(`<h2 class="big">${publicLine(rep.ids)}</h2>${moreLine}`);
-    left.push(`<div class="row timer"><span class="clock" id="clock">${clockText()}</span>${btn('timer', S.timer.end ? L('Dừng', 'Pause') : L('Bắt đầu', 'Start'), { v: 'toggle', id: 'timer' })}${btn('timer', L('+1 phút', '+1 min'), { v: 'add' })}${S.timer.end || S.timer.left !== S.timer.dur ? btn('timer', L('Đặt lại', 'Reset'), { v: 'reset', c: 'quiet' }) : ''}</div>`);
+    left.push(`<div class="row timer"><span class="clock" id="clock">${clockText()}</span>${btn('timer', S.timer.end ? L('Dừng', 'Pause') : L('Bắt đầu', 'Start'), { v: 'toggle', id: 'timer' })}${!S.timer.end && S.timer.left === S.timer.dur ? btn('timer', L('−1 phút', '−1 min'), { v: 'sub', off: S.timer.dur <= 60 }) : ''}${btn('timer', L('+1 phút', '+1 min'), { v: 'add' })}${S.timer.end || S.timer.left !== S.timer.dur ? btn('timer', L('Đặt lại', 'Reset'), { v: 'reset', c: 'quiet' }) : ''}</div>`);
     if (mk && !S.hide) left.push(`<div class="note row between"><span style="flex:1"><b>${L(`Ma Cà Rồng chọn ${N(mk)}.`, `Vampire marked ${N(mk)}.`)}</b> ${L('Đủ 2 người nghi ngờ thì chết.', 'Dies if 2 players suspect them.')}</span><div class="step">${btn('suspect', '−', { v: -1, off: !g.suspect, l: L('Bớt một người nghi ngờ', 'One fewer suspect') })}<span>${g.suspect}/2</span>${btn('suspect', '+', { v: 1, l: L('Thêm một người nghi ngờ', 'One more suspect') })}</div></div>`);
     if (!S.hide && g.pin && M.byId(g, g.pin).alive && g.players.some(p => p.role === 'hunter' && p.alive && !p.turned)) low.push(`<p class="note">${L(`Thợ Săn đang ghim ${N(g.pin)}. Treo Thợ Săn hôm nay thì người này chết theo.`, `The Hunter has pinned ${N(g.pin)}. Lynching the Hunter today kills them too.`)}</p>`);
     if (!S.hide && rep.secret.length) low.push(`<details class="note"><summary>${L('Chỉ quản trò xem', 'Moderator only')}</summary><ul class="stack small" style="margin-top:8px">${rep.secret.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`);
@@ -525,7 +532,7 @@ function render(top) {
   const score = play ? (sc !== 'end' && gameRoom() ? btn('points', L('Điểm', 'Scores'), { id: 'score' }) : '') : sc !== 'room' && curRoom() ? btn('room', L('Điểm', 'Scores'), { id: 'score' }) : '';
   $('#tools').innerHTML = play ? score + btn('undo', L('Hoàn tác', 'Undo'), { off: !S.undo.length, id: 'undo' }) + (sc === 'end' ? '' : btn('hide', S.hide ? L('Hiện vai', 'Show roles') : L('Che vai', 'Hide roles'), { id: 'hide' })) + btn('panel', L('Sổ tay', 'Notes'), { id: 'open' }) + (sc === 'end' ? '' : btn('quitAsk', L('Thoát', 'Exit'), { id: 'quit' })) : sc === 'reveal' ? btn('quitAsk', L('Thoát', 'Exit'), { id: 'quit' }) : sc === 'room' ? '' : score + btn('panel', L('Thứ tự và quy ước', 'Order and rules'), { id: 'open' }) + langBtn();
   $('#main').innerHTML = { players: viewPlayers, deck: viewDeck, kit: viewKit, start: viewStart, reveal: viewReveal, night: viewNight, day: viewDay, end: viewEnd, room: viewRoom }[sc]();
-  if (sc === 'night') $('#main').insertAdjacentHTML('afterbegin', doneLine());
+  if (sc === 'night') $('#main').insertAdjacentHTML('afterbegin', doneLine() + skippedLine(S.step));
   $('#bar').innerHTML = bar();
   if ($('#panel').open) $('#panel').innerHTML = panel();
   if (keep) { const e = document.getElementById(keep); if (e) e.focus({ preventScroll: true }); }
@@ -577,7 +584,7 @@ function go(dir) {
 const same2 = (x, y) => x.length === y.length && x.every((p, i) => p === y[i]);
 /* Gõ thẳng số người: bớt thì bỏ ghế trống trước, rồi mới tới ghế cuối. */
 function setCount(v) {
-  const n = Math.max(3, Math.min(29, Math.round(+v) || S.names.length));
+  const n = Math.max(3, Math.min(29, String(v).trim() === '' || !Number.isFinite(+v) ? S.names.length : Math.round(+v)));
   if (n !== S.names.length) before = S.names.slice();
   while (S.names.length < n) S.names.push({ id: uid(), name: '' });
   while (S.names.length > n) {
@@ -590,6 +597,7 @@ function setCount(v) {
 const moveStep = (id, d) => { const list = S.order.filter(inDeck), o = list[list.indexOf(id) + d]; if (o) swap(S.order, S.order.indexOf(id), S.order.indexOf(o)); };
 /* Chạm đủ người là sang lượt sau, trừ lượt còn thứ phải đọc hoặc chọn thêm. Bấm nhầm thì Hoàn tác. */
 let done = null, tapped = { v: null, t: 0 }, dropped = []; // dropped: lựa chọn cứu vừa bị bỏ
+let nextAt = 0;
 let browsing = null; // lượt đang đứng khi bắt đầu bấm Lùi: cả chuỗi Lùi, Tiếp chỉ tính là một bước Hoàn tác
 // Chỉ chặn chạm đúp ngay sau khi vừa tự sang lượt: ghế đó nằm đúng chỗ cũ ở màn mới.
 const bounced = v => tapped.v === v && Date.now() - tapped.t < 400;
@@ -610,6 +618,12 @@ function advance(seat) {
   // Bàn chơi có báo cho người bị Nguyệt Nữ khóa, sau khi Nguyệt Nữ đã ngủ.
   const tell = id === 'moon' && can ? L(`<b>Rồi chạm vai ${S.hide ? 'người vừa chọn' : names(sel)}, báo đêm nay bị khóa.</b>`, `<b>Then tap ${S.hide ? 'the player just picked' : names(sel)} on the shoulder: blocked tonight.</b>`) : '';
   done = { at: S.step, html: `${what}${L('Hô', 'Say')}: “${s.end}”${tell}` };
+}
+/* Các lượt đang tắt nằm ngay trước lượt này: nói ra, kẻo tưởng app quên gọi. */
+function skippedLine(id) {
+  const all = M.nightSteps(S.g, S.order), out = [];
+  for (let i = (id === 'dawn' ? all.length : all.indexOf(id)) - 1; i >= 0 && S.off.includes(all[i]); i--) out.unshift(all[i]);
+  return out.length ? `<div class="note row between"><span style="flex:1 1 180px">${L(`Không gọi ${join(out.map(x => STEPS[x].name))} vì đang tắt trong Thứ tự gọi.`, `${join(out.map(x => STEPS[x].name))} skipped: turned off in Call order.`)}</span>${btn('callAgain', L('Gọi lại', 'Turn back on'), { v: out.join() })}</div>` : '';
 }
 const doneLine = () => done && done.at === S.step ? `<p class="done">${done.html}</p>` : '';
 const A = {
@@ -681,6 +695,7 @@ const A = {
   },
   stepUp: v => { moveStep(v, -1); render(); }, stepDown: v => { moveStep(v, 1); render(); },
   stepOff: v => { S.off = S.off.includes(v) ? S.off.filter(x => x !== v) : [...S.off, v]; render(); },
+  callAgain: v => { const list = v.split(','); S.off = S.off.filter(x => !list.includes(x)); done = null; S.step = list[0]; S.mode = S.g.heal ? 'heal' : 'poison'; render(true); },
   orderReset: () => { S.order = M.ORDER.slice(); S.off = []; render(); },
   opt: v => { const [id, i] = v.split(':'), val = M.OPTS.find(o => o.id === id).c[+i][0]; S.opts[id] = val; if (S.g) S.g.opts[id] = val; render(); },
   badOpen: () => { badOpen = !badOpen; render(); },
@@ -695,6 +710,7 @@ const A = {
   seen: () => { shown = false; S.reveal++; render(true); },
   toNight: () => { S.screen = 'night'; render(true); },
   assign: v => { if (bounced(v)) return; snap(); M.byId(S.g, v).role = unnamed(S.step)[0]; const at = S.step; advance(v); render(S.step !== at); },
+  isRole: v => { const [id, r] = v.split(':'); snap(); M.byId(S.g, id).role = r; render(); },
   unassign: () => { snap(); S.g.players.forEach(p => { if (STEPS[S.step].roles.includes(p.role) || p.role === 'villager') p.role = null; }); delete S.g.acts[S.step]; if (S.step === 'wolves') delete S.g.acts.bigbad; if (S.step === 'witch') { delete S.g.acts.heal; delete S.g.acts.poison; }
     const lost = M.tidy(S.g); if (lost.length) dropped = lost; render(); },
   pick: v => {
@@ -717,7 +733,9 @@ const A = {
   escape: v => { snap(); S.g.acts.escape = !!v; render(); },
   ignite: v => { snap(); S.g.acts.ignite = !!v; if (v) delete S.g.acts.arsonist; render(); },
   next: () => {
-    done = null; if (S.step === 'witch') dropped = [];
+    // Quen tay bấm Tiếp ngay sau khi app vừa tự sang lượt, hoặc chạm đúp, thì sẽ nhảy qua một lá mà không hô.
+    if (Date.now() - tapped.t < 1000 || Date.now() - nextAt < 300) return;
+    nextAt = Date.now(); done = null; if (S.step === 'witch') dropped = [];
     if (!browsing) snap();
     go(1);
     if (S.step === browsing) { S.undo.pop(); browsing = null; } // đã quay lại chỗ cũ, không còn gì để hoàn tác
@@ -753,7 +771,7 @@ const A = {
   goOn: v => { snap(); S.g.skipWin.push(v); render(); },
   quitAsk: () => { quitting = true; const d = $('#panel'); d.innerHTML = panel(); if (!d.open) d.showModal(); },
   quit: v => {
-    quitting = false; done = null; dropped = []; info = ''; $('#panel').close();
+    quitting = false; done = null; dropped = []; info = ''; $('#panel').close(); endTrial();
     Object.assign(S, { g: null, undo: [], votes: {}, sel: [], report: null, winner: null, trial: null, hide: false, screen: v });
     S.timer.end = null; shown = false;
     if (v === 'room') { S.back = 'players'; switching = true; ask = ''; editing = null; copied = ''; }
@@ -797,6 +815,7 @@ const A = {
     if (room.members.some(x => x.id !== editing && R.norm(x.name) === R.norm(name))) { info = L(`Trong phòng đã có người tên ${esc(name)}.`, `The room already has someone named ${esc(name)}.`); render(); return; }
     S.names.forEach(p => { if (R.norm(p.name) === R.norm(old.name)) p.name = name; });
     if (S.g) S.g.players.forEach(p => { if (R.norm(p.name) === R.norm(old.name)) p.name = name; });
+    S.undo = S.undo.map(u => { const o = JSON.parse(u); if (o.g) o.g.players.forEach(p => { if (R.norm(p.name) === R.norm(old.name)) p.name = name; }); return JSON.stringify(o); });
     store.saveRoom({ ...room, members: room.members.map(x => x.id === editing ? { ...x, name } : x) });
     editing = null; info = ''; render();
   },
@@ -820,7 +839,12 @@ const A = {
   timer: v => {
     const t = S.timer, left = t.end ? Math.max(0, (t.end - Date.now()) / 1000) : t.left;
     if (v === 'reset') Object.assign(t, { left: t.dur, end: null });
-    else if (v === 'add') { t.left = left + 60; if (t.end) t.end = Date.now() + t.left * 1000; else t.dur = t.left; }
+    else if (v === 'add' || v === 'sub') {
+      // Chưa bấm giờ thì đang chỉnh thời lượng mỗi ngày; đang chạy hoặc hết giờ thì chỉ thêm cho lần này.
+      const idle = !t.end && t.left === t.dur;
+      t.left = Math.max(60, left + (v === 'add' ? 60 : -60));
+      if (t.end) t.end = Date.now() + t.left * 1000; else if (idle) t.dur = t.left;
+    }
     else if (t.end) Object.assign(t, { left, end: null });
     else { t.left = left || t.dur; t.end = Date.now() + t.left * 1000; beep(0); }
     render();
@@ -881,7 +905,12 @@ async function awake() {
   if (!S.g || document.hidden || lock) return;
   try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch (e) { lock = null; }
 }
-document.addEventListener('visibilitychange', awake);
+document.addEventListener('visibilitychange', () => {
+  awake();
+  // Mở app ở hai tab: tab vừa quay lại lấy ván mới nhất thay vì ghi đè bằng ván cũ của nó.
+  if (document.hidden || !lastSaved) return;
+  try { const cur = localStorage.getItem(KEY); if (cur && cur !== lastSaved) location.reload(); } catch (e) { /* bị chặn */ }
+});
 
 function boot(d) {
   let old = null;

@@ -59,3 +59,8 @@ test('ràng buộc: bộ sai bị chặn, bộ đúng thì qua', () => {
 test('chọn cả hai lá kỵ nhau thì app chỉ lấy một', () => {
   for (let k = 0; k < 60; k++) { const d = M.compose(9, { want: ['assassin', 'arsonist', 'mason'] }, Math.random); legal(d, 9); assert.equal(!!d.assassin + !!d.arsonist, 1); assert.equal(d.mason, 2); }
 });
+test('Sói Trắng, Cái Chết Đen thiếu chỗ thì vẫn ghép được bộ khác', () => {
+  for (const [n, want] of [[9, 'seer hunter guard moon mason cursed shadow white'], [4, 'moon black white arsonist'], [6, 'seer guard nurse black shadow white']]) {
+    const d = M.compose(n, { want: want.split(' ') }); assert.ok(d, want); assert.deepEqual(M.checkDeck(d, n).err, []);
+  }
+});
